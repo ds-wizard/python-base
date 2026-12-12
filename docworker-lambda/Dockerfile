@@ -1,6 +1,10 @@
 FROM public.ecr.aws/lambda/provided:al2023
 
 ARG TARGETARCH
+# d2 (figures in documents): release binary, statically linked, checked against its SHA-256
+ARG D2_VERSION=0.10.1
+ARG D2_SHA256_AMD64=4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff8640956403
+ARG D2_SHA256_ARM64=028c6712ea58c40a909b448f1bbfa9fead88a07f16480bee3f6ed6db53ce2c8e
 
 # Environment variables (Pandoc, PIP, OpenSSL)
 ENV XDG_DATA_HOME=/ \
@@ -19,7 +23,7 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
  && dnf install -y \
         python3.14 python3.14-devel python3.14-wheel python3.14-setuptools python3.14-pip \
         libpq-devel libffi-devel openssl openssl-devel gettext ca-certificates tzdata \
-        pango cairo cairo-gobject gdk-pixbuf2 zopfli \
+        pango cairo cairo-gobject gdk-pixbuf2 zopfli graphviz librsvg2-tools \
         xz xz-lzma-compat tar gzip zip unzip lua lua-devel \
         fontconfig freetype  google-droid-fonts-all google-noto-emoji-color-fonts google-noto-emoji-fonts \
         cabextract xorg-x11-font-utils \
@@ -38,3 +42,10 @@ RUN curl -L -o /tmp/pandoc.tar.gz -O "https://github.com/jgm/pandoc/releases/dow
  && mv /tmp/pandoc*/bin/pandoc /usr/local/bin/pandoc \
  && rm -rf /tmp/* \
  && mkdir -p /pandoc/templates /pandoc/filters/pandocker
+
+# d2
+RUN if [ "$TARGETARCH" = arm64 ]; then D2_SHA256="$D2_SHA256_ARM64"; else D2_SHA256="$D2_SHA256_AMD64"; fi \
+ && curl -fsSL -o /tmp/d2.tar.gz "https://github.com/terrastruct/d2/releases/download/v${D2_VERSION}/d2-v${D2_VERSION}-linux-${TARGETARCH}.tar.gz" \
+ && echo "${D2_SHA256}  /tmp/d2.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/d2.tar.gz -C /tmp && mv /tmp/d2-v*/bin/d2 /usr/local/bin/d2 \
+ && rm -rf /tmp/*

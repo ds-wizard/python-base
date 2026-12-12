@@ -84,3 +84,36 @@ test_docworker() {
         head -c 5 /tmp/t.pdf | grep -q "%PDF-"
         rm -rf /tmp/wp /tmp/t.html /tmp/t.pdf'
 }
+
+d2_version_matches() {
+    actual="$(d2 --version)"
+    case "$actual" in
+        "$EXPECTED_D2" | "v$EXPECTED_D2") ;;
+        *) echo "expected $EXPECTED_D2, got $actual"; return 1 ;;
+    esac
+}
+
+# Graphviz, d2 and rsvg-convert, as the document worker runs them: in a temporary
+# directory that is also HOME, with the source on stdin and the figure on stdout.
+# File signatures go through od: BusyBox grep does not match in binary data.
+test_figures() {
+    check "Graphviz renders SVG, PNG and PDF" as_user '
+        set -e
+        dir=$(mktemp -d)
+        echo "digraph { a -> b }" | dot -Tsvg > $dir/g.svg
+        echo "digraph { a -> b }" | dot -Tpng > $dir/g.png
+        echo "digraph { a -> b }" | dot -Tpdf > $dir/g.pdf
+        grep -q "<svg" $dir/g.svg
+        od -An -c -N 4 $dir/g.png | grep -q "P   N   G"
+        od -An -c -N 5 $dir/g.pdf | grep -q "%   P   D   F"
+        rm -rf $dir'
+    check "d2 version is $EXPECTED_D2" d2_version_matches
+    check "d2 renders SVG and rsvg-convert makes it a PNG" as_user '
+        set -e
+        dir=$(mktemp -d)
+        echo "a -> b" | HOME=$dir XDG_CACHE_HOME=$dir d2 --bundle=false --allow-local-files=false --stdout-format svg - - > $dir/d.svg
+        grep -q "<svg" $dir/d.svg
+        rsvg-convert -f png $dir/d.svg > $dir/d.png
+        od -An -c -N 4 $dir/d.png | grep -q "P   N   G"
+        rm -rf $dir'
+}

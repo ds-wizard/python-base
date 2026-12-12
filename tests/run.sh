@@ -31,10 +31,12 @@ if [ -z "$python_version" ]; then
     python_version="$(sed -n 's/.* python\(3\.[0-9]*\) .*/\1/p' "$dockerfile" | head -n 1)"
 fi
 pandoc_version="$(sed -n 's|.*pandoc/releases/download/\([0-9.]*\)/.*|\1|p' "$dockerfile" | head -n 1)"
+d2_version="$(sed -n 's/^ARG D2_VERSION=\(.*\)/\1/p' "$dockerfile")"
 
 docker run --rm \
     --entrypoint /bin/sh \
     -v "$PWD/tests:/tests:ro" \
     -e EXPECTED_PYTHON="$python_version" \
     -e EXPECTED_PANDOC="$pandoc_version" \
+    -e EXPECTED_D2="$d2_version" \
     "$image" "/tests/$tag.sh"
