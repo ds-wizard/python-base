@@ -1,6 +1,12 @@
 FROM public.ecr.aws/lambda/provided:al2023
 
 ARG TARGETARCH
+# Pandoc: release binary, checked against its SHA-256
+ARG PANDOC_VERSION=3.10.2
+ARG PANDOC_SHA256_AMD64=c7edd535941c48be6a362081a748272837de81ae11777202d9c341d3d8261c9a
+ARG PANDOC_SHA256_ARM64=1c4d69f2a092bd47cb180e58a4aab7b9637101ced928252458c7d41a7f7fa71d
+# Microsoft core fonts installer RPM, checked against its SHA-256
+ARG MSTTCORE_SHA256=55d7f3a86533225634ff3ea2384b4356d9665a29cc7eeacff16602a1714afbb4
 # d2 (figures in documents): release binary, statically linked, checked against its SHA-256
 ARG D2_VERSION=0.10.1
 ARG D2_SHA256_AMD64=4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff8640956403
@@ -33,7 +39,9 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
         xz xz-lzma-compat tar gzip zip unzip lua lua-devel \
         fontconfig freetype  google-droid-fonts-all google-noto-emoji-color-fonts google-noto-emoji-fonts \
         cabextract xorg-x11-font-utils \
- && rpm -i https://downloads.sourceforge.net/project/mscorefonts2/rpms/msttcore-fonts-installer-2.6-1.noarch.rpm \
+ && curl -fsSL -o /tmp/msttcore.rpm https://downloads.sourceforge.net/project/mscorefonts2/rpms/msttcore-fonts-installer-2.6-1.noarch.rpm \
+ && echo "${MSTTCORE_SHA256}  /tmp/msttcore.rpm" | sha256sum -c - \
+ && rpm -i /tmp/msttcore.rpm && rm /tmp/msttcore.rpm \
  && fc-cache -f  \
  && rpm -e --nodeps libgs adobe-mappings-cmap adobe-mappings-cmap-deprecated adobe-mappings-pdf \
         glibc-gconv-extra \
@@ -45,7 +53,9 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
  && rm -f /usr/local/bin/aws-lambda-rie
 
 # Pandoc
-RUN curl -L -o /tmp/pandoc.tar.gz -O "https://github.com/jgm/pandoc/releases/download/3.10.2/pandoc-3.10.2-linux-${TARGETARCH}.tar.gz" \
+RUN if [ "$TARGETARCH" = arm64 ]; then PANDOC_SHA256="$PANDOC_SHA256_ARM64"; else PANDOC_SHA256="$PANDOC_SHA256_AMD64"; fi \
+ && curl -fsSL -o /tmp/pandoc.tar.gz "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-${TARGETARCH}.tar.gz" \
+ && echo "${PANDOC_SHA256}  /tmp/pandoc.tar.gz" | sha256sum -c - \
  && tar xvzf /tmp/pandoc.tar.gz -C /tmp \
  && mv /tmp/pandoc*/bin/pandoc /usr/local/bin/pandoc \
  && rm -rf /tmp/* \

@@ -1,6 +1,10 @@
 FROM python:3.14.11-alpine3.25
 
 ARG TARGETARCH
+# Pandoc: release binary, checked against its SHA-256
+ARG PANDOC_VERSION=3.10.2
+ARG PANDOC_SHA256_AMD64=c7edd535941c48be6a362081a748272837de81ae11777202d9c341d3d8261c9a
+ARG PANDOC_SHA256_ARM64=1c4d69f2a092bd47cb180e58a4aab7b9637101ced928252458c7d41a7f7fa71d
 # d2 (figures in documents): release binary, statically linked, checked against its SHA-256
 ARG D2_VERSION=0.10.1
 ARG D2_SHA256_AMD64=4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff8640956403
@@ -36,7 +40,9 @@ RUN chmod +x /bin/clean \
  && adduser -u 10000 -S -s /bin/sh -G user user \
  && echo 'user:*' | chpasswd -e \
  && rm -rf /var/cache/apk/* /tmp/* $PIP_CACHE_DIR/* \
- &&  wget -O /tmp/pandoc.tar.gz "https://github.com/jgm/pandoc/releases/download/3.10.2/pandoc-3.10.2-linux-${TARGETARCH}.tar.gz" \
+ && if [ "$TARGETARCH" = arm64 ]; then PANDOC_SHA256="$PANDOC_SHA256_ARM64"; else PANDOC_SHA256="$PANDOC_SHA256_AMD64"; fi \
+ && wget -O /tmp/pandoc.tar.gz "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-${TARGETARCH}.tar.gz" \
+ && echo "${PANDOC_SHA256}  /tmp/pandoc.tar.gz" | sha256sum -c - \
  && tar -xvzf /tmp/pandoc.tar.gz -C /tmp && mv /tmp/pandoc*/bin/pandoc /usr/local/bin/pandoc \
  && rm -rf /tmp/* \
  && if [ "$TARGETARCH" = arm64 ]; then D2_SHA256="$D2_SHA256_ARM64"; else D2_SHA256="$D2_SHA256_AMD64"; fi \
