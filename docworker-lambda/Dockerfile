@@ -17,9 +17,11 @@ ENV XDG_DATA_HOME=/ \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 # RPM Packages + Update fonts + Setup user + Cleanup
-# No documentation and English translations only. Ghostscript (libgs and its
-# CMaps, about 45 MiB) comes only with Graphviz's PostScript-input plugin,
-# which nothing uses; the Alpine Graphviz has no such plugin at all.
+# No documentation and English translations only. Removed afterwards, about
+# 95 MiB nothing uses: Ghostscript (libgs and its CMaps), needed only by
+# Graphviz's PostScript-input plugin, which the Alpine Graphviz lacks too; and
+# glibc-gconv-extra (iconv beyond Unicode, ASCII, Latin-1 and CP1252), which
+# glibc requires only because pkgconf brings in the RPM build macros.
 # https://docs.aws.amazon.com/linux/al2023/release-notes/all-packages-AL2023.3.html
 RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
  && echo '%_install_langs C:en:en_US:en_US.UTF-8' > /etc/rpm/macros.image-language-conf \
@@ -34,6 +36,7 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
  && rpm -i https://downloads.sourceforge.net/project/mscorefonts2/rpms/msttcore-fonts-installer-2.6-1.noarch.rpm \
  && fc-cache -f  \
  && rpm -e --nodeps libgs adobe-mappings-cmap adobe-mappings-cmap-deprecated adobe-mappings-pdf \
+        glibc-gconv-extra \
  && ln -s /usr/bin/python3.14 /usr/bin/python \
  && ln -s /usr/bin/pip3.14 /usr/bin/pip \
  && pip install awslambdaric boto3 s3transfer \
