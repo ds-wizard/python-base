@@ -39,7 +39,9 @@ jobs:
 
       - name: Install Grype
         run: |
-          curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sudo sh -s -- -b /usr/local/bin
+          curl -sSfL https://raw.githubusercontent.com/anchore/grype/${GRYPE_VERSION}/install.sh | sudo sh -s -- -b /usr/local/bin ${GRYPE_VERSION}
+        env:
+          GRYPE_VERSION: v0.122.1
 
       - name: Check Grype
         run: |
@@ -78,20 +80,4 @@ jobs:
 
       - name: Run Grype
         run: |
-          grype ${{ env.IMAGE_BASE_NAME }}:${{ matrix.tag }} | tee result.txt
-
-      - name: Check critical vulnerabilities
-        run: |
-          CRITICALS=$(cat result.txt | grep "Critical" | wc -l | tr -s " ")
-          if [ "$CRITICALS" -gt "0" ]; then
-            echo "There are critical vulnerabilities: $CRITICALS (image: $IMAGE)"
-            echo "--------------------------------------------------------------------------------"
-            cat result.txt | grep "Critical"
-            exit 1
-          else
-            echo "There are no critical vulnerabilities for image: $IMAGE"
-            echo "Sending notification..."
-            echo "Well done!"
-          fi
-        env:
-          IMAGE: ${{ env.IMAGE_BASE_NAME }}:${{ matrix.tag }}
+          grype ${{ env.IMAGE_BASE_NAME }}:${{ matrix.tag }} --fail-on critical
