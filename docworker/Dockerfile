@@ -1,4 +1,4 @@
-FROM python:3.14.10-alpine3.24
+FROM python:3.14.11-alpine3.25
 
 ARG TARGETARCH
 # d2 (figures in documents): release binary, statically linked, checked against its SHA-256
