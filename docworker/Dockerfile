@@ -27,7 +27,8 @@ ENV PIP_NO_COMPILE=1 \
 
 # Alpine Packages + Update fonts + Setup user + Pandoc + Cleanup
 RUN chmod +x /bin/clean \
- && mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
+ && mkdir "$PIP_CACHE_DIR" && chmod 1777 "$PIP_CACHE_DIR" \
+ && apk upgrade --no-cache \
  && apk add -u \
             libpq-dev libffi-dev openssl openssl-dev gettext ca-certificates tzdata \
             pango cairo cairo-gobject gdk-pixbuf dbus zopfli graphviz rsvg-convert \

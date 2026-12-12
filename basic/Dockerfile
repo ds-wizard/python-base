@@ -15,7 +15,8 @@ ENV PIP_NO_COMPILE=1 \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 RUN chmod +x /bin/clean \
- && mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
+ && mkdir "$PIP_CACHE_DIR" && chmod 1777 "$PIP_CACHE_DIR" \
+ && apk upgrade --no-cache \
  && apk add -u \
             libffi-dev libpq-dev openssl-dev openssl ca-certificates tzdata \
  && addgroup -g 10001 user \

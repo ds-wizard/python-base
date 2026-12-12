@@ -29,7 +29,7 @@ ENV XDG_DATA_HOME=/ \
 # glibc-gconv-extra (iconv beyond Unicode, ASCII, Latin-1 and CP1252), which
 # glibc requires only because pkgconf brings in the RPM build macros.
 # https://docs.aws.amazon.com/linux/al2023/release-notes/all-packages-AL2023.3.html
-RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
+RUN mkdir "$PIP_CACHE_DIR" && chmod 1777 "$PIP_CACHE_DIR" \
  && echo '%_install_langs C:en:en_US:en_US.UTF-8' > /etc/rpm/macros.image-language-conf \
  && dnf upgrade -y --setopt=tsflags=nodocs \
  && dnf install -y --setopt=tsflags=nodocs \
