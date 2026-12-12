@@ -17,10 +17,14 @@ ENV XDG_DATA_HOME=/ \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 # RPM Packages + Update fonts + Setup user + Cleanup
+# No documentation and English translations only. Ghostscript (libgs and its
+# CMaps, about 45 MiB) comes only with Graphviz's PostScript-input plugin,
+# which nothing uses; the Alpine Graphviz has no such plugin at all.
 # https://docs.aws.amazon.com/linux/al2023/release-notes/all-packages-AL2023.3.html
 RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
- && dnf upgrade -y \
- && dnf install -y \
+ && echo '%_install_langs C:en:en_US:en_US.UTF-8' > /etc/rpm/macros.image-language-conf \
+ && dnf upgrade -y --setopt=tsflags=nodocs \
+ && dnf install -y --setopt=tsflags=nodocs \
         python3.14 python3.14-devel python3.14-wheel python3.14-setuptools python3.14-pip \
         libpq-devel libffi-devel openssl openssl-devel gettext ca-certificates tzdata \
         pango cairo cairo-gobject gdk-pixbuf2 zopfli graphviz librsvg2-tools \
@@ -29,6 +33,7 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
         cabextract xorg-x11-font-utils \
  && rpm -i https://downloads.sourceforge.net/project/mscorefonts2/rpms/msttcore-fonts-installer-2.6-1.noarch.rpm \
  && fc-cache -f  \
+ && rpm -e --nodeps libgs adobe-mappings-cmap adobe-mappings-cmap-deprecated adobe-mappings-pdf \
  && ln -s /usr/bin/python3.14 /usr/bin/python \
  && ln -s /usr/bin/pip3.14 /usr/bin/pip \
  && pip install awslambdaric boto3 s3transfer \
