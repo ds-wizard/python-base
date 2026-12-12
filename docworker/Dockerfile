@@ -1,6 +1,10 @@
 FROM python:3.14.10-alpine3.24
 
 ARG TARGETARCH
+# d2 (figures in documents): release binary, statically linked, checked against its SHA-256
+ARG D2_VERSION=0.10.1
+ARG D2_SHA256_AMD64=4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff8640956403
+ARG D2_SHA256_ARM64=028c6712ea58c40a909b448f1bbfa9fead88a07f16480bee3f6ed6db53ce2c8e
 
 COPY ./scripts/alpine/clean /bin/clean
 
@@ -22,7 +26,7 @@ RUN chmod +x /bin/clean \
  && mkdir "$PIP_CACHE_DIR" && chmod a+rwx "$PIP_CACHE_DIR" \
  && apk add -u \
             libpq-dev libffi-dev openssl openssl-dev gettext ca-certificates tzdata \
-            pango cairo cairo-gobject gdk-pixbuf dbus zopfli \
+            pango cairo cairo-gobject gdk-pixbuf dbus zopfli graphviz rsvg-convert \
             xz tar gzip zip unzip lua lua-dev  \
             fontconfig freetype msttcorefonts-installer font-droid font-noto-emoji \
  && dbus-uuidgen > /var/lib/dbus/machine-id && apk del dbus \
@@ -34,6 +38,11 @@ RUN chmod +x /bin/clean \
  && rm -rf /var/cache/apk/* /tmp/* $PIP_CACHE_DIR/* \
  &&  wget -O /tmp/pandoc.tar.gz "https://github.com/jgm/pandoc/releases/download/3.10.2/pandoc-3.10.2-linux-${TARGETARCH}.tar.gz" \
  && tar -xvzf /tmp/pandoc.tar.gz -C /tmp && mv /tmp/pandoc*/bin/pandoc /usr/local/bin/pandoc \
+ && rm -rf /tmp/* \
+ && if [ "$TARGETARCH" = arm64 ]; then D2_SHA256="$D2_SHA256_ARM64"; else D2_SHA256="$D2_SHA256_AMD64"; fi \
+ && wget -O /tmp/d2.tar.gz "https://github.com/terrastruct/d2/releases/download/v${D2_VERSION}/d2-v${D2_VERSION}-linux-${TARGETARCH}.tar.gz" \
+ && echo "${D2_SHA256}  /tmp/d2.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/d2.tar.gz -C /tmp && mv /tmp/d2-v*/bin/d2 /usr/local/bin/d2 \
  && rm -rf /tmp/* \
  && mkdir -p /pandoc/templates /pandoc/filters/pandocker \
  && chown -R user:user /pandoc \
