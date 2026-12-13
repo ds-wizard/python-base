@@ -25,10 +25,10 @@ if [ -z "$image" ]; then
     docker build -f "$dockerfile" -t "$image" .
 fi
 
-# Alpine images pin the full version in FROM, the Lambda one the minor in dnf
+# Alpine images pin the full version in FROM, the Lambda one in an ARG
 python_version="$(sed -n 's/^FROM python:\([0-9.]*\)-.*/\1/p' "$dockerfile")"
 if [ -z "$python_version" ]; then
-    python_version="$(sed -n 's/.* python\(3\.[0-9]*\) .*/\1/p' "$dockerfile" | head -n 1)"
+    python_version="$(sed -n 's/^ARG PYTHON_VERSION=\(.*\)/\1/p' "$dockerfile")"
 fi
 pandoc_version="$(sed -n 's/^ARG PANDOC_VERSION=\(.*\)/\1/p' "$dockerfile")"
 d2_version="$(sed -n 's/^ARG D2_VERSION=\(.*\)/\1/p' "$dockerfile")"
