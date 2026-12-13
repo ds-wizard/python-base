@@ -1,4 +1,4 @@
-FROM python:3.14.11-alpine3.25
+FROM python:3.15.3-alpine3.25
 
 ARG TARGETARCH
 
