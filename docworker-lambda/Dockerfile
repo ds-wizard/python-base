@@ -1,6 +1,9 @@
 FROM public.ecr.aws/lambda/provided:al2023
 
 ARG TARGETARCH
+# Python: python-build-standalone release installed by uv (AL2023 packages new
+# Python versions late, if at all); the full version, as in the Alpine images
+ARG PYTHON_VERSION=3.15.3
 # Pandoc: release binary, checked against its SHA-256
 ARG PANDOC_VERSION=3.10.2
 ARG PANDOC_SHA256_AMD64=c7edd535941c48be6a362081a748272837de81ae11777202d9c341d3d8261c9a
@@ -13,7 +16,8 @@ ARG D2_SHA256_AMD64=4a1660ec19c85ff359e7345524f4707bd9884fd891daeea656f5ff864095
 ARG D2_SHA256_ARM64=028c6712ea58c40a909b448f1bbfa9fead88a07f16480bee3f6ed6db53ce2c8e
 
 # Environment variables (Pandoc, PIP, OpenSSL)
-ENV XDG_DATA_HOME=/ \
+ENV PATH=/opt/python/bin:$PATH \
+    XDG_DATA_HOME=/ \
     LUA_PATH="/pandoc/filters/?.lua;/usr/share/lua/common/?.lua;;" \
     PIP_NO_COMPILE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -33,7 +37,6 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod 1777 "$PIP_CACHE_DIR" \
  && echo '%_install_langs C:en:en_US:en_US.UTF-8' > /etc/rpm/macros.image-language-conf \
  && dnf upgrade -y --setopt=tsflags=nodocs \
  && dnf install -y --setopt=tsflags=nodocs \
-        python3.14 python3.14-devel python3.14-wheel python3.14-setuptools python3.14-pip \
         libpq-devel libffi-devel openssl openssl-devel gettext ca-certificates tzdata \
         pango cairo cairo-gobject gdk-pixbuf2 zopfli graphviz librsvg2-tools \
         xz xz-lzma-compat tar gzip zip unzip lua lua-devel \
@@ -45,12 +48,19 @@ RUN mkdir "$PIP_CACHE_DIR" && chmod 1777 "$PIP_CACHE_DIR" \
  && fc-cache -f  \
  && rpm -e --nodeps libgs adobe-mappings-cmap adobe-mappings-cmap-deprecated adobe-mappings-pdf \
         glibc-gconv-extra \
- && ln -s /usr/bin/python3.14 /usr/bin/python \
- && ln -s /usr/bin/pip3.14 /usr/bin/pip \
- && pip install awslambdaric boto3 s3transfer \
  && dnf clean all \
- && rm -rf $PIP_CACHE_DIR/* \
  && rm -f /usr/local/bin/aws-lambda-rie
+
+# Python + Lambda runtime libraries
+# The install is relocatable, so it moves to a path without version or
+# architecture. Its EXTERNALLY-MANAGED marker goes: this Python is the image's
+# system Python, which pip and `uv pip install --system` install into.
+RUN --mount=from=ghcr.io/astral-sh/uv:0.13.15,source=/uv,target=/usr/local/bin/uv \
+    UV_PYTHON_INSTALL_DIR=/tmp/uv-python uv python install --no-bin "$PYTHON_VERSION" \
+ && mv /tmp/uv-python/cpython-"$PYTHON_VERSION"-linux-* /opt/python \
+ && rm -rf /tmp/uv-python /opt/python/lib/python3.*/EXTERNALLY-MANAGED \
+ && python -m pip install awslambdaric boto3 s3transfer \
+ && rm -rf $PIP_CACHE_DIR/*
 
 # Pandoc
 RUN if [ "$TARGETARCH" = arm64 ]; then PANDOC_SHA256="$PANDOC_SHA256_ARM64"; else PANDOC_SHA256="$PANDOC_SHA256_AMD64"; fi \
