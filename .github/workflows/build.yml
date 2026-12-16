@@ -90,15 +90,14 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
-    # A patch of an older line, or a re-run of an old release, must not move
-    # `latest` and the major tags: they follow the newest release (of the major).
+    # A patch of an older line, or a re-run of an old release, must not move the
+    # major tags: they follow the newest release of the major.
     - name: Floating tags
       id: floating
       run: |
-        newest() { git tag --list "$1" | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -n 1; }
-        is_newest() { [ "$(newest "$1")" = "$GITHUB_REF_NAME" ] && echo true || echo false; }
-        echo "LATEST=$(is_newest 'v*')" >> "$GITHUB_OUTPUT"
-        echo "MAJOR=$(is_newest "${GITHUB_REF_NAME%%.*}.*")" >> "$GITHUB_OUTPUT"
+        newest=$(git tag --list "${GITHUB_REF_NAME%%.*}.*" | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -n 1)
+        [ "$newest" = "$GITHUB_REF_NAME" ] && major=true || major=false
+        echo "MAJOR=$major" >> "$GITHUB_OUTPUT"
 
     - name: Docker meta [public]
       id: meta-public
@@ -107,8 +106,10 @@ jobs:
       with:
         images: |
           ${{ env.PUBLIC_IMAGE_PREFIX }}/${{ env.IMAGE_BASE_NAME }}
+        # All variants share this image name, so `latest` would be whichever is
+        # pushed last.
         flavor: |
-          latest=${{ steps.floating.outputs.LATEST }}
+          latest=false
         tags: |
           type=raw,value=${{ matrix.tag }},enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
           type=raw,value=${{ matrix.tag }}-${{ steps.vars.outputs.sha_short }}
