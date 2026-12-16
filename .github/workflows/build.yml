@@ -90,6 +90,16 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    # A patch of an older line, or a re-run of an old release, must not move
+    # `latest` and the major tags: they follow the newest release (of the major).
+    - name: Floating tags
+      id: floating
+      run: |
+        newest() { git tag --list "$1" | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sort -V | tail -n 1; }
+        is_newest() { [ "$(newest "$1")" = "$GITHUB_REF_NAME" ] && echo true || echo false; }
+        echo "LATEST=$(is_newest 'v*')" >> "$GITHUB_OUTPUT"
+        echo "MAJOR=$(is_newest "${GITHUB_REF_NAME%%.*}.*")" >> "$GITHUB_OUTPUT"
+
     - name: Docker meta [public]
       id: meta-public
       if: github.event_name != 'pull_request'
@@ -97,12 +107,14 @@ jobs:
       with:
         images: |
           ${{ env.PUBLIC_IMAGE_PREFIX }}/${{ env.IMAGE_BASE_NAME }}
+        flavor: |
+          latest=${{ steps.floating.outputs.LATEST }}
         tags: |
           type=raw,value=${{ matrix.tag }},enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
           type=raw,value=${{ matrix.tag }}-${{ steps.vars.outputs.sha_short }}
           type=semver,pattern={{version}},suffix=-${{ matrix.tag }}
           type=semver,pattern={{major}}.{{minor}},suffix=-${{ matrix.tag }}
-          type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }},suffix=-${{ matrix.tag }}
+          type=semver,pattern={{major}},enable=${{ steps.floating.outputs.MAJOR == 'true' && !startsWith(github.ref, 'refs/tags/v0.') }},suffix=-${{ matrix.tag }}
 
     - name: Docker build+push [public]
       uses: docker/build-push-action@v7
